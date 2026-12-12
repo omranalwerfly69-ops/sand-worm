@@ -2,8 +2,8 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>دودة الرمال</title>
-<meta name="claude:search" content="لعبة الدودة (Snake) بطابع صحراوي. دودة رمل تأكل التمر وتتفادى الصبار، والسماء تتحول من نهار إلى غروب إلى ليل كلما زادت النقاط. تتحكم فيها بالسحب على الشاشة أو بالأسهم. شبيهة بلعبة Snake الكلاسيكية.">
+<title>دودة دلعني و ندلعك</title>
+<meta name="claude:search" content="دودة دلعني و ندلعك: لعبة الدودة (Snake) بطابع صحراوي بالعربي والإنجليزي. دودة رمل تأكل التمر وتتفادى الصبار، والسماء تتحول من نهار إلى غروب إلى ليل كلما زادت النقاط. تتحكم فيها بالسحب على الشاشة أو بالأسهم. شبيهة بلعبة Snake الكلاسيكية.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#17122a">
@@ -20,7 +20,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font-family:"Cairo",system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
-.hud{width:min(460px,calc(100vw - 24px));display:flex;justify-content:space-between;align-items:baseline;font-weight:700}
+.hud{width:min(460px,calc(100vw - 24px));display:flex;justify-content:space-between;align-items:center;font-weight:700}
 .hud b{font-size:1.9rem;font-family:"Aref Ruqaa",serif;color:var(--accent);margin-inline-start:6px}
 .hud span{color:var(--mute);font-size:.95rem}
 .stage{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.45)}
@@ -31,20 +31,21 @@ canvas{display:block}
 .ov p{margin:0;max-width:26ch;color:var(--mute);line-height:1.7}
 .ov button{margin-top:12px;font:inherit;font-weight:700;font-size:1.15rem;color:#2a120a;background:var(--accent);border:0;border-radius:999px;padding:12px 38px;cursor:pointer}
 .ov button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.hud i{font-style:normal}.btns{display:flex;gap:8px;align-items:center}.ib{font:inherit;font-weight:700;font-size:.85rem;color:var(--ink);background:rgba(246,230,196,.1);border:1px solid rgba(246,230,196,.25);border-radius:10px;min-width:40px;height:36px;padding:0 10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.ib:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .hint{color:var(--mute);font-size:.85rem}
 </style>
 </head>
 <body>
-<div class="hud"><span>النقاط <b id="sc">0</b></span><span>الأفضل <b id="bs">0</b></span></div>
+<div class="hud"><span><i id="l-sc">النقاط</i> <b id="sc">0</b></span><span><i id="l-bs">الأفضل</i> <b id="bs">0</b></span><div class="btns"><button id="lb" class="ib" type="button">EN</button><button id="pb" class="ib" type="button" aria-label="إيقاف مؤقت"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="9.5" y="2" width="3.5" height="12" rx="1" fill="currentColor"/></svg></button></div></div>
 <div class="stage">
   <canvas id="c"></canvas>
   <div class="ov" id="ov">
-    <h1 id="ot">دودة الرمال</h1>
+    <h1 id="ot">دودة دلعني و ندلعك</h1>
     <p id="os">كُل التمر وتفادى الصبار والحيط. التمر الذهبي بخمس نقاط لكن يختفي بسرعة.</p>
     <button id="ob">ابدأ</button>
   </div>
 </div>
-<div class="hint">اسحب على الشاشة لتغيير الاتجاه، أو استعمل الأسهم</div>
+<div class="hint" id="hint">اسحب على الشاشة لتغيير الاتجاه، أو استعمل الأسهم</div>
 <script>
 const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d');
 const COLS=16,rnd=n=>Math.floor(Math.random()*n),lerp=(a,b,t)=>a+(b-a)*t;
@@ -91,7 +92,7 @@ function die(){
   try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
   let nb=false;
   if(score>best){best=score;nb=true;$('bs').textContent=best;try{localStorage.setItem('sandworm-best',best)}catch(e){}}
-  setTimeout(()=>show('خسرت','النقاط: '+score+(nb?'. رقم قياسي جديد!':''),'العب من جديد'),650);
+  const fs=score;setTimeout(()=>show('lost','result','again',[fs,nb]),650);
 }
 function step(){
   if(queue.length)dir=queue.shift();
@@ -234,7 +235,24 @@ function frame(now){
 
 /* ui */
 const ov=$('ov');
-function show(t,s,b){$('ot').textContent=t;$('os').textContent=s;$('ob').textContent=b;ov.hidden=false;$('ob').focus();}
+let lang='ar';try{lang=localStorage.getItem('sandworm-lang')||'ar'}catch(e){}
+const T={
+ar:{title:'دودة دلعني و ندلعك',intro:'كُل التمر وتفادى الصبار والحيط. التمر الذهبي بخمس نقاط لكن يختفي بسرعة.',start:'ابدأ',score:'النقاط',best:'الأفضل',
+ hint:'اسحب على الشاشة لتغيير الاتجاه، أو استعمل الأسهم. اضغط P أو Esc للإيقاف',lost:'خسرت',again:'العب من جديد',paused:'متوقفة',pausedSub:'اللعبة واقفة، كمّل وقت ما تبي.',resume:'كمّل',
+ result:(n,nb)=>'النقاط: '+n+(nb?'. رقم قياسي جديد!':''),pauseLbl:'إيقاف مؤقت',langBtn:'EN'},
+en:{title:'Spoil Me Worm',intro:'Eat the dates and dodge the cacti and the walls. Golden dates are worth 5 points but vanish fast.',start:'Start',score:'Score',best:'Best',
+ hint:'Swipe to turn, or use the arrow keys. Press P or Esc to pause',lost:'Game over',again:'Play again',paused:'Paused',pausedSub:'Take your time and resume whenever.',resume:'Resume',
+ result:(n,nb)=>'Score: '+n+(nb?'. New record!':''),pauseLbl:'Pause',langBtn:'AR'}};
+const tx=(k,...a)=>{const v=T[lang][k];return typeof v==='function'?v(...a):v};
+let ovS=['title','intro','start'];
+function renderOv(){$('ot').textContent=tx(ovS[0]);$('os').textContent=tx(ovS[1],...(ovS[3]||[]));$('ob').textContent=tx(ovS[2]);}
+function show(a,b,c,args){ovS=[a,b,c,args];renderOv();ov.hidden=false;$('ob').focus();}
+function applyLang(){const h=document.documentElement;h.lang=lang;h.dir=lang==='ar'?'rtl':'ltr';document.title=tx('title');
+  $('l-sc').textContent=tx('score');$('l-bs').textContent=tx('best');$('hint').textContent=tx('hint');$('lb').textContent=tx('langBtn');
+  $('pb').setAttribute('aria-label',tx('pauseLbl'));renderOv();}
+function pause(){if(state==='play'){state='pause';show('paused','pausedSub','resume');}}
+$('pb').onclick=e=>{e.currentTarget.blur();if(state==='play')pause();else if(state==='pause')go();};
+$('lb').onclick=e=>{e.currentTarget.blur();lang=lang==='ar'?'en':'ar';try{localStorage.setItem('sandworm-lang',lang)}catch(err){}applyLang();};
 function go(){
   if(state==='pause'){state='play';last=performance.now();ov.hidden=true;return;}
   if(state==='dead'){size();reset();tod=todT=0;}
@@ -244,6 +262,7 @@ $('ob').onclick=go;
 addEventListener('keydown',e=>{
   const k=e.key,m={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]}[k];
   if(m){e.preventDefault();if(state==='play')turn(m[0],m[1]);}
+  else if(k==='p'||k==='P'||k==='Escape'){if(state==='play')pause();else if(state==='pause')go();}
   else if((k==='Enter'||k===' ')&&!ov.hidden){e.preventDefault();go();}
 });
 let sx=0,sy=0;
@@ -256,10 +275,10 @@ cv.addEventListener('touchmove',e=>{
   }
 },{passive:false});
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='play'){state='pause';show('متوقفة','اللعبة وقفت لين ترجع.','كمّل');}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)pause();});
 addEventListener('resize',()=>{if(state==='idle'){size();reset();}});
 
-size();reset();requestAnimationFrame(frame);
+size();reset();applyLang();requestAnimationFrame(frame);
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
