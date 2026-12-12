@@ -5,6 +5,10 @@
 <title>دودة الرمال</title>
 <meta name="claude:search" content="لعبة الدودة (Snake) بطابع صحراوي. دودة رمل تأكل التمر وتتفادى الصبار، والسماء تتحول من نهار إلى غروب إلى ليل كلما زادت النقاط. تتحكم فيها بالسحب على الشاشة أو بالأسهم. شبيهة بلعبة Snake الكلاسيكية.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#17122a">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@700&family=Cairo:wght@500;700&display=swap" rel="stylesheet">
@@ -256,6 +260,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&state==='p
 addEventListener('resize',()=>{if(state==='idle'){size();reset();}});
 
 size();reset();requestAnimationFrame(frame);
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 </script>
 </body>
 </html>
