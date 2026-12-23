@@ -28,7 +28,7 @@ canvas{display:block}
 .ov{position:absolute;inset:0;background:var(--panel);backdrop-filter:blur(3px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;gap:10px}
 .ov[hidden]{display:none}
 .ov h1{font-family:"Aref Ruqaa",serif;font-size:3.2rem;margin:0;line-height:1.1}
-.ov p{margin:0;max-width:26ch;color:var(--mute);line-height:1.7}
+.ov p{white-space:pre-line;margin:0;max-width:26ch;color:var(--mute);line-height:1.7}
 .ov button{margin-top:12px;font:inherit;font-weight:700;font-size:1.15rem;color:#2a120a;background:var(--accent);border:0;border-radius:999px;padding:12px 38px;cursor:pointer}
 .ov button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .hud i{font-style:normal}.btns{display:flex;gap:8px;align-items:center}.ib{font:inherit;font-weight:700;font-size:.85rem;color:var(--ink);background:rgba(246,230,196,.1);border:1px solid rgba(246,230,196,.25);border-radius:10px;min-width:40px;height:36px;padding:0 10px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}.ib:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
@@ -87,7 +87,30 @@ function burst(x,y,col,n){
   for(let i=0;i<n;i++){const a=Math.random()*6.28,s=40+Math.random()*120;
     pops.push({x:(x+.5)*cell,y:(y+.5)*cell,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,col});}
 }
-function die(){
+const Q={
+ wall:['هذي قيادة واحد توا واخذ الرخصة','الحيط مش حيوخر، وخر انت','درتها كيف اللي يصف في السيارة من غير مرايا'],
+ up:['وين ماشي لفوق؟ مازال بدري على الفضاء'],
+ down:['نزلت لين طحت في البدروم'],
+ side:['خشيت في الجنب كيف التكسي'],
+ corner:['حصلت روحك في الركينة، شن تدير غادي؟'],
+ cactus:['بست الصبارة؟ صحة ليك','الشوك قال لك مرحبتين','الصبارة واقفة في حالها، انت اللي جيتها'],
+ self:['كليت روحك؟ للدرجة هذي جيعان؟','لفيت لفيت لين ربطت روحك','عضيت ذيلك وتحسابه مبكبكة'],
+ low:['مسرع؟','حشمتنا','خرفي'],
+ high:['يا خسارة، كنت قريب تولي أسطورة','وصلت بعيد وبعدين نسيت روحك','هذي تبي طاسة شاهي وتعاود من جديد']};
+let quip='';
+function pick(cause,h){
+  let p=[...Q[cause]];
+  if(cause==='wall'){
+    const x=Math.max(0,Math.min(COLS-1,h.x)),y=Math.max(0,Math.min(rows-1,h.y));
+    const k=(x<2||x>COLS-3)&&(y<2||y>rows-3)?'corner':h.y<0?'up':h.y>=rows?'down':'side';
+    p=p.concat(Q[k],Q[k]);
+  }
+  if(score<5)p=[...Q.low];else if(score>=30)p=p.concat(Q.high);
+  p=p.filter(q=>q!==quip);
+  return p[rnd(p.length)];
+}
+function die(cause,at){
+  quip=pick(cause,at);
   state='dead';shake=14;
   const h=snake[0];burst(Math.max(0,Math.min(COLS-1,h.x)),Math.max(0,Math.min(rows-1,h.y)),'#c43a22',30);
   try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
@@ -98,9 +121,10 @@ function die(){
 function step(){
   if(queue.length)dir=queue.shift();
   const h={x:snake[0].x+dir.x,y:snake[0].y+dir.y};
+  const out=h.x<0||h.y<0||h.x>=COLS||h.y>=rows,rock=rocks.some(r=>r.x==h.x&&r.y==h.y);
   const hitF=food&&h.x==food.x&&h.y==food.y,hitG=gold&&h.x==gold.x&&h.y==gold.y,grow=hitF||hitG;
   const body=grow?snake:snake.slice(0,-1);
-  if(h.x<0||h.y<0||h.x>=COLS||h.y>=rows||rocks.some(r=>r.x==h.x&&r.y==h.y)||body.some(s=>s.x==h.x&&s.y==h.y))return die();
+  if(out||rock||body.some(s=>s.x==h.x&&s.y==h.y))return die(out?'wall':rock?'cactus':'self',h);
   prev=snake.map(p=>({...p}));
   snake.unshift(h);
   if(grow)prev.push({...prev[prev.length-1]});else snake.pop();
@@ -272,7 +296,7 @@ en:{title:'Spoil Me Worm',intro:'Eat the dates and dodge the cacti and the walls
  result:(n,nb)=>'Score: '+n+(nb?'. New record!':''),pauseLbl:'Pause',langBtn:'AR'}};
 const tx=(k,...a)=>{const v=T[lang][k];return typeof v==='function'?v(...a):v};
 let ovS=['title','intro','start'];
-function renderOv(){$('ot').textContent=tx(ovS[0]);$('os').textContent=tx(ovS[1],...(ovS[3]||[]));$('ob').textContent=tx(ovS[2]);$('cb').textContent=tx('cont');$('cb').hidden=!(state==='dead'&&!used);}
+function renderOv(){$('ot').textContent=tx(ovS[0]);$('os').textContent=tx(ovS[1],...(ovS[3]||[]))+(state==='dead'&&lang==='ar'?'\n'+quip:'');$('ob').textContent=tx(ovS[2]);$('cb').textContent=tx('cont');$('cb').hidden=!(state==='dead'&&!used);}
 function show(a,b,c,args){ovS=[a,b,c,args];renderOv();ov.hidden=false;$('ob').focus();}
 function applyLang(){const h=document.documentElement;h.lang=lang;h.dir=lang==='ar'?'rtl':'ltr';document.title=tx('title');
   $('l-sc').textContent=tx('score');$('l-bs').textContent=tx('best');$('hint').textContent=tx('hint');$('lb').textContent=tx('langBtn');
