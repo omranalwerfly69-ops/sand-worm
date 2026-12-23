@@ -42,6 +42,7 @@ canvas{display:block}
   <div class="ov" id="ov">
     <h1 id="ot">دودة دلعني و ندلعك</h1>
     <p id="os">كُل التمر وتفادى الصبار والحيط. التمر الذهبي بخمس نقاط لكن يختفي بسرعة.</p>
+    <button id="cb" hidden></button>
     <button id="ob">ابدأ</button>
   </div>
 </div>
@@ -51,7 +52,7 @@ const $=id=>document.getElementById(id),cv=$('c'),ctx=cv.getContext('2d');
 const COLS=16,rnd=n=>Math.floor(Math.random()*n),lerp=(a,b,t)=>a+(b-a)*t;
 const mix=(a,b,t)=>a.map((v,i)=>lerp(v,b[i],t)),css=c=>`rgb(${c.map(Math.round)})`;
 let cell,rows,W,H,dpr,stars=[],specks=[];
-let snake,prev,dir,queue,food,gold,rocks,score,eaten,best=0,state='idle',last=0,interval=150,pops=[],shake=0,tod=0,todT=0;
+let snake,prev,dir,queue,food,gold,rocks,score,eaten,best=0,state='idle',last=0,interval=150,pops=[],shake=0,tod=0,todT=0,used=false,ramp=1e4,count=0,tick=0;
 try{best=+localStorage.getItem('sandworm-best')||0}catch(e){}
 $('bs').textContent=best;
 
@@ -79,7 +80,7 @@ function reset(){
   const cx=COLS>>1,cy=rows>>1;
   snake=[{x:cx,y:cy},{x:cx-1,y:cy},{x:cx-2,y:cy}];
   prev=snake.map(p=>({...p}));
-  dir={x:1,y:0};queue=[];rocks=[];gold=null;food=null;score=0;eaten=0;pops=[];interval=150;
+  dir={x:1,y:0};queue=[];rocks=[];gold=null;food=null;score=0;eaten=0;pops=[];interval=150;used=false;ramp=1e4;
   food=randCell(0);$('sc').textContent=0;
 }
 function burst(x,y,col,n){
@@ -110,8 +111,29 @@ function step(){
     try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}
   }
   if(hitG){score+=5;burst(h.x,h.y,'#f7d35a',24);gold=null;}
-  if(grow){$('sc').textContent=score;todT=score*.025;interval=Math.max(80,150-score*1.6);}
+  if(grow){$('sc').textContent=score;todT=score*.025;}
 }
+const speed=()=>{const to=Math.max(80,150-score*1.6);return 150+(to-150)*Math.min(1,ramp/10000);};
+function revive(){
+  if(state!=='dead'||used)return;
+  used=true;
+  const n=snake.length,cy=rows>>1;
+  let x=COLS>>1,y=cy,d=-1;
+  snake=[];
+  while(snake.length<n&&y<rows){
+    snake.push({x,y});
+    if(x+d<0||x+d>=COLS){y++;d=-d;}else x+=d;
+  }
+  prev=snake.map(p=>({...p}));
+  dir={x:1,y:0};queue=[];
+  rocks=rocks.filter(o=>Math.abs(o.y-cy)>2&&!snake.some(p=>p.x==o.x&&p.y==o.y));
+  const on=o=>o&&snake.some(p=>p.x==o.x&&p.y==o.y);
+  if(on(gold))gold=null;
+  if(!food||on(food)){food=null;food=randCell(3);}
+  ramp=0;shake=0;pops=[];
+  countdown();
+}
+function countdown(){state='count';count=3000;tick=performance.now();ov.hidden=true;}
 function turn(dx,dy){
   const ref=queue.length?queue[queue.length-1]:dir;
   if((ref.x==dx&&ref.y==dy)||(ref.x==-dx&&ref.y==-dy))return;
@@ -216,7 +238,10 @@ function drawParticles(){
   ctx.globalAlpha=1;
 }
 function frame(now){
+  const dt=Math.min(50,Math.max(0,now-tick));tick=now;
+  if(state==='count'){count-=dt;if(gold)gold.t+=dt;if(count<=0){state='play';last=now;}}
   if(state==='play'){
+    ramp+=dt;interval=speed();
     if(now-last>=interval){last+=interval;if(now-last>interval*3)last=now;step();}
     if(gold&&now>gold.t)gold=null;
   }
@@ -229,6 +254,8 @@ function frame(now){
   if(gold&&(gold.t-now>2000||Math.floor(now/150)%2))drawDate(gold.x,gold.y,now,true);
   if(state!=='dead'||shake>.3)drawSnake(now,t);
   drawParticles();
+  if(state==='count'){ctx.fillStyle='#fff';ctx.strokeStyle='#25100c';ctx.lineWidth=6;ctx.font='700 72px Cairo,sans-serif';ctx.textAlign='center';
+    const c=Math.ceil(count/1000);ctx.strokeText(c,W/2,H*.3);ctx.fillText(c,W/2,H*.3);}
   ctx.restore();
   requestAnimationFrame(frame);
 }
@@ -237,33 +264,34 @@ function frame(now){
 const ov=$('ov');
 let lang='ar';try{lang=localStorage.getItem('sandworm-lang')||'ar'}catch(e){}
 const T={
-ar:{title:'دودة دلعني و ندلعك',intro:'كُل التمر وتفادى الصبار والحيط. التمر الذهبي بخمس نقاط لكن يختفي بسرعة.',start:'ابدأ',score:'النقاط',best:'الأفضل',
+ar:{title:'دودة دلعني و ندلعك',intro:'كُل التمر وتفادى الصبار والحيط. التمر الذهبي بخمس نقاط لكن يختفي بسرعة.',start:'ابدأ',cont:'كمّل من وين خسرت',score:'النقاط',best:'الأفضل',
  hint:'اسحب على الشاشة لتغيير الاتجاه، أو استعمل الأسهم. اضغط P أو Esc للإيقاف',lost:'خسرت',again:'العب من جديد',paused:'متوقفة',pausedSub:'اللعبة واقفة، كمّل وقت ما تبي.',resume:'كمّل',
  result:(n,nb)=>'النقاط: '+n+(nb?'. رقم قياسي جديد!':''),pauseLbl:'إيقاف مؤقت',langBtn:'EN'},
-en:{title:'Spoil Me Worm',intro:'Eat the dates and dodge the cacti and the walls. Golden dates are worth 5 points but vanish fast.',start:'Start',score:'Score',best:'Best',
+en:{title:'Spoil Me Worm',intro:'Eat the dates and dodge the cacti and the walls. Golden dates are worth 5 points but vanish fast.',start:'Start',cont:'Continue',score:'Score',best:'Best',
  hint:'Swipe to turn, or use the arrow keys. Press P or Esc to pause',lost:'Game over',again:'Play again',paused:'Paused',pausedSub:'Take your time and resume whenever.',resume:'Resume',
  result:(n,nb)=>'Score: '+n+(nb?'. New record!':''),pauseLbl:'Pause',langBtn:'AR'}};
 const tx=(k,...a)=>{const v=T[lang][k];return typeof v==='function'?v(...a):v};
 let ovS=['title','intro','start'];
-function renderOv(){$('ot').textContent=tx(ovS[0]);$('os').textContent=tx(ovS[1],...(ovS[3]||[]));$('ob').textContent=tx(ovS[2]);}
+function renderOv(){$('ot').textContent=tx(ovS[0]);$('os').textContent=tx(ovS[1],...(ovS[3]||[]));$('ob').textContent=tx(ovS[2]);$('cb').textContent=tx('cont');$('cb').hidden=!(state==='dead'&&!used);}
 function show(a,b,c,args){ovS=[a,b,c,args];renderOv();ov.hidden=false;$('ob').focus();}
 function applyLang(){const h=document.documentElement;h.lang=lang;h.dir=lang==='ar'?'rtl':'ltr';document.title=tx('title');
   $('l-sc').textContent=tx('score');$('l-bs').textContent=tx('best');$('hint').textContent=tx('hint');$('lb').textContent=tx('langBtn');
   $('pb').setAttribute('aria-label',tx('pauseLbl'));renderOv();}
-function pause(){if(state==='play'){state='pause';show('paused','pausedSub','resume');}}
-$('pb').onclick=e=>{e.currentTarget.blur();if(state==='play')pause();else if(state==='pause')go();};
+function pause(){if(state==='play'||state==='count'){state='pause';show('paused','pausedSub','resume');}}
+$('pb').onclick=e=>{e.currentTarget.blur();if(state==='play'||state==='count')pause();else if(state==='pause')go();};
 $('lb').onclick=e=>{e.currentTarget.blur();lang=lang==='ar'?'en':'ar';try{localStorage.setItem('sandworm-lang',lang)}catch(err){}applyLang();};
 function go(){
-  if(state==='pause'){state='play';last=performance.now();ov.hidden=true;return;}
+  if(state==='pause'){countdown();return;}
   if(state==='dead'){size();reset();tod=todT=0;}
   if(state==='dead'||state==='idle'){state='play';last=performance.now();ov.hidden=true;}
 }
 $('ob').onclick=go;
+$('cb').onclick=revive;
 addEventListener('keydown',e=>{
   const k=e.key,m={ArrowUp:[0,-1],w:[0,-1],ArrowDown:[0,1],s:[0,1],ArrowLeft:[-1,0],a:[-1,0],ArrowRight:[1,0],d:[1,0]}[k];
   if(m){e.preventDefault();if(state==='play')turn(m[0],m[1]);}
-  else if(k==='p'||k==='P'||k==='Escape'){if(state==='play')pause();else if(state==='pause')go();}
-  else if((k==='Enter'||k===' ')&&!ov.hidden){e.preventDefault();go();}
+  else if(k==='p'||k==='P'||k==='Escape'){if(state==='play'||state==='count')pause();else if(state==='pause')go();}
+  else if((k==='Enter'||k===' ')&&!ov.hidden){e.preventDefault();document.activeElement===$('cb')&&!$('cb').hidden?revive():go();}
 });
 let sx=0,sy=0;
 cv.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;},{passive:true});
